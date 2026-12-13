@@ -112,10 +112,10 @@ function RootShell({ children }: { children: ReactNode }) {
   const shouldLoadGa = !!gaMeasurementId && /^G-[A-Z\d]+$/i.test(gaMeasurementId) && !isAdmin;
   const shouldLoadClarity = !!clarityProjectId && /^[a-z\d]+$/i.test(clarityProjectId) && !isAdmin;
   const metaPixelBootstrap = shouldLoadMetaPixel
-    ? `!function(f,b,e,v,n,t,s){if(f.fbq)return;n=f.fbq=function(){n.callMethod?n.callMethod.apply(n,arguments):n.queue.push(arguments)};if(!f._fbq)f._fbq=n;n.push=n;n.loaded=!1;n.version="2.0";n.queue=[];n.load=function(){if(n.loaded)return;n.loaded=!0;t=b.createElement(e);t.async=!0;t.src=v;s=b.getElementsByTagName(e)[0];s.parentNode.insertBefore(t,s)}}(window,document,"script","https://connect.facebook.net/en_US/fbevents.js");fbq("init",${JSON.stringify(metaPixelId)});`
+    ? `!function(f,b,e,v,n,t,s){if(f.fbq)return;n=f.fbq=function(){n.callMethod?n.callMethod.apply(n,arguments):n.queue.push(arguments)};if(!f._fbq)f._fbq=n;n.push=n;n.loaded=!1;n.version="2.0";n.queue=[];n.load=function(){if(n.loaded)return;n.loaded=!0;t=b.createElement(e);t.async=!0;t.src=v;s=b.getElementsByTagName(e)[0];s.parentNode.insertBefore(t,s)}}(window,document,"script","https://connect.facebook.net/en_US/fbevents.js");if(!window.__storeMetaInitialized){window.__storeMetaInitialized=true;fbq("init",${JSON.stringify(metaPixelId)})}`
     : undefined;
   const gaSnippet = shouldLoadGa
-    ? `window.dataLayer=window.dataLayer||[];window.gtag=window.gtag||function(){window.dataLayer.push(arguments)};window.gtag("js",new Date());window.gtag("config",${JSON.stringify(gaMeasurementId)},{send_page_view:false});`
+    ? `if(!window.__storeGaInitialized){window.__storeGaInitialized=true;window.dataLayer=window.dataLayer||[];window.gtag=window.gtag||function(){window.dataLayer.push(arguments)};window.gtag("js",new Date());window.gtag("config",${JSON.stringify(gaMeasurementId)},{send_page_view:false})}`
     : undefined;
   return (
     <html lang="ar" dir="rtl">
@@ -129,14 +129,20 @@ function RootShell({ children }: { children: ReactNode }) {
             __html: `document.querySelectorAll('link.deferred-stylesheet').forEach(l=>{const apply=()=>{l.onload=null;l.rel='stylesheet'};l.onload=apply;if(l.sheet)apply()});`,
           }}
         />
-        <noscript><link rel="stylesheet" href={appCss} /><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&family=Tajawal:wght@400;700;800&display=swap" /></noscript>
+        <noscript>
+          <link rel="stylesheet" href={appCss} />
+          <link
+            rel="stylesheet"
+            href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&family=Tajawal:wght@400;700;800&display=swap"
+          />
+        </noscript>
         {metaPixelBootstrap && <script dangerouslySetInnerHTML={{ __html: metaPixelBootstrap }} />}
         {gaSnippet && <script dangerouslySetInnerHTML={{ __html: gaSnippet }} />}
         {/* Third-party downloads wait for interaction or a 3-second fallback. */}
         {(shouldLoadMetaPixel || shouldLoadGa || shouldLoadClarity) && (
           <script
             dangerouslySetInnerHTML={{
-              __html: `${shouldLoadClarity ? `window.clarity=window.clarity||function(){(window.clarity.q=window.clarity.q||[]).push(arguments)};` : ""}(()=>{let loaded=false;let timer;const load=()=>{if(loaded)return;loaded=true;clearTimeout(timer);${shouldLoadMetaPixel ? "window.fbq&&window.fbq.load();" : ""}${shouldLoadGa ? `const g=document.createElement('script');g.async=true;g.src='https://www.googletagmanager.com/gtag/js?id='+${JSON.stringify(gaMeasurementId)};document.head.appendChild(g);` : ""}${shouldLoadClarity ? `const s=document.createElement('script');s.async=true;s.src='https://www.clarity.ms/tag/'+${JSON.stringify(clarityProjectId)};document.head.appendChild(s);` : ""}for(const e of ['mouseover','scroll','touchstart','keydown','pointerdown'])window.removeEventListener(e,load)};for(const e of ['mouseover','scroll','touchstart','keydown','pointerdown'])window.addEventListener(e,load,{once:true,passive:true});timer=setTimeout(load,3000)})();`,
+              __html: `if(!window.__storeAnalyticsLoaderInitialized){window.__storeAnalyticsLoaderInitialized=true;${shouldLoadClarity ? `window.clarity=window.clarity||function(){(window.clarity.q=window.clarity.q||[]).push(arguments)};` : ""}(()=>{let loaded=false;let timer;const load=()=>{if(loaded)return;loaded=true;clearTimeout(timer);${shouldLoadMetaPixel ? "window.fbq&&window.fbq.load();" : ""}${shouldLoadGa ? `const g=document.createElement('script');g.async=true;g.src='https://www.googletagmanager.com/gtag/js?id='+${JSON.stringify(gaMeasurementId)};document.head.appendChild(g);` : ""}${shouldLoadClarity ? `const s=document.createElement('script');s.async=true;s.src='https://www.clarity.ms/tag/'+${JSON.stringify(clarityProjectId)};document.head.appendChild(s);` : ""}for(const e of ['mouseover','scroll','touchstart','keydown','pointerdown'])window.removeEventListener(e,load)};for(const e of ['mouseover','scroll','touchstart','keydown','pointerdown'])window.addEventListener(e,load,{once:true,passive:true});timer=setTimeout(load,3000)})()}`,
             }}
           />
         )}

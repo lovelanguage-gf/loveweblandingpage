@@ -1,16 +1,16 @@
-import { createFileRoute } from "@tanstack/react-router";
+import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useEffect, useRef, useState } from "react";
 import { CONFIG, BRAND } from "@/lib/config";
-import { generateOrderId } from "@/lib/orders";
+import { compressImage, generateOrderId } from "@/lib/orders";
 import { saveOrderDraft, submitOrder } from "@/lib/orders.functions";
 import { useReveal } from "@/hooks/use-reveal";
 import { trackInitiateCheckout } from "@/lib/tracking";
-import { ShieldCheck, ShoppingBag, MessageCircle } from "lucide-react";
+import { ShieldCheck, ShoppingBag, Copy, Upload, X } from "lucide-react";
 
 export const Route = createFileRoute("/")({
   head: () => ({
     meta: [
-      { title: "ذكرياتنا ❤️ | موقع هدية مخصوص لحبيبك بـ 250 جنيه" },
+      { title: `ذكرياتنا ❤️ | موقع هدية مخصوص لحبيبك بـ ${CONFIG.PRICE_EGP} جنيه` },
       {
         name: "description",
         content:
@@ -21,11 +21,11 @@ export const Route = createFileRoute("/")({
       { name: "twitter:card", content: "summary" },
       {
         property: "og:description",
-        content: "اطلب موقع هدية مخصوص لحبيبك بـ 250 جنيه واستلمه على الواتساب.",
+        content: `اطلب موقع هدية مخصوص لحبيبك بـ ${CONFIG.PRICE_EGP} جنيه.`,
       },
       {
         name: "twitter:description",
-        content: "اطلب موقع هدية مخصوص لحبيبك بـ 250 جنيه واستلمه على الواتساب.",
+        content: `اطلب موقع هدية مخصوص لحبيبك بـ ${CONFIG.PRICE_EGP} جنيه.`,
       },
     ],
   }),
@@ -45,8 +45,11 @@ const FEATURES = [
 
 const STEPS = [
   ["املأ بياناتك وبيانات حبيبك", "اكتب اسمك واسم الشخص اللي هتهديله، ورقم الواتساب بتاعك."],
-  ["أكد طلبك على الواتساب", "سيتم تحويلك للواتساب لتأكيد الطلب وإتمام الدفع."],
-  ["استلم موقعكم على الواتساب", "بعد مراجعة الإيصال بنبعتلك لينك موقعكم ولوحة التحكم الخاصة بيك."],
+  ["حوّل وارفع الإيصال", "حوّل 99 جنيه عبر فودافون كاش أو إنستا باي، ثم ارفع صورة الإيصال."],
+  [
+    "نراجع ونأكد طلبك",
+    "بعد مراجعة التحويل نتواصل معك على واتساب ونسلّمك رابط موقعكم ولوحة التحكم.",
+  ],
   [
     "أضف لمستك واهدي",
     "من الداشبورد ضيف بنفسك الصور والكلام والتواريخ والأغنية، وابعت اللينك لحبيبك.",
@@ -84,7 +87,7 @@ function TrustNoticeToast() {
     let repeatTimer: ReturnType<typeof setTimeout>;
     const showNextNotice = () => {
       const next = TRUST_NOTICES[Math.floor(Math.random() * TRUST_NOTICES.length)];
-      setNotice(next);
+      setNotice(next ?? TRUST_NOTICES[0]);
       setVisible(true);
       const nextDelay = 12_000 + Math.random() * 8_000;
       repeatTimer = setTimeout(showNextNotice, nextDelay);
@@ -144,6 +147,7 @@ function FloatingHearts() {
 
 function Landing() {
   useReveal();
+  const navigate = useNavigate();
   const [toast, setToast] = useState<string | null>(null);
   const [hideSticky, setHideSticky] = useState(false);
   const formSectionRef = useRef<HTMLElement | null>(null);
@@ -190,7 +194,7 @@ function Landing() {
             الشخص اللي بتحبه يحس إنك فاكر كل تفصيلة بينكم، وإن الهدية دي معمولة له هو بالذات.
           </p>
           <button onClick={scrollToForm} className="btn-primary glow-cta mt-7 w-full sm:w-auto">
-            اطلب هديتك دلوقتي – <del className="mx-1 opacity-70">599ج</del> 250ج
+            اطلب هديتك دلوقتي – <del className="mx-1 opacity-70">299ج</del> {CONFIG.PRICE_EGP}ج
           </button>
           <p className="mt-4 text-sm font-semibold text-ink/70">
             ✅ بتستلم لينك موقعكم + لوحة تحكم خاصة بيك على الواتساب
@@ -214,7 +218,10 @@ function Landing() {
       </section>
 
       {/* ---------- QUICK VISUAL SHOWCASE ---------- */}
-      <section aria-label="معاينة سريعة لموقع الهدية" className="mx-auto w-full max-w-[460px] px-5 pb-12">
+      <section
+        aria-label="معاينة سريعة لموقع الهدية"
+        className="mx-auto w-full max-w-[460px] px-5 pb-12"
+      >
         <div className="surface-card overflow-hidden rounded-[2rem] border border-white/80 bg-white/75 p-2 shadow-[var(--shadow-lift)] sm:p-3">
           {/* Add your GIF at public/uploads/gift-showcase.gif. */}
           <img
@@ -242,10 +249,18 @@ function Landing() {
             جاهز تفرّح حبيبك؟ املا بياناتك دلوقتي 🎁
           </h2>
           <p className="mt-3 text-ink/70">
-            خطوة واحدة بس وتبدأ رحلة هديتك. السعر <del className="mx-1">599ج</del> 250ج بس.
+            ارفع إيصال التحويل، وهنراجع طلبك ونأكد استلامه على واتساب. السعر الآن{" "}
+            <del className="mx-1">299ج</del> {CONFIG.PRICE_EGP}ج.
           </p>
         </div>
-        <OrderForm />
+        <OrderForm
+          onToast={showToast}
+          onSuccess={(orderId) => {
+            sessionStorage.setItem("orderCompleted", "1");
+            sessionStorage.setItem("lastOrderId", orderId);
+            navigate({ to: "/thank-you" });
+          }}
+        />
       </section>
 
       {/* ---------- FEATURES ---------- */}
@@ -404,10 +419,11 @@ function Landing() {
       >
         <div className="mx-auto flex max-w-[1200px] items-center justify-between gap-3 border-t border-white/40 bg-white/85 px-4 py-3 backdrop-blur-lg sm:m-3 sm:rounded-full sm:border sm:shadow-[var(--shadow-soft)]">
           <span className="text-sm font-extrabold text-ink sm:text-base">
-            هديتك بـ <del className="mx-1 opacity-70">599ج</del> 250ج بس ❤️
+            هديتك بـ <del className="mx-1 opacity-70">299ج</del> {CONFIG.PRICE_EGP}ج ❤️
           </span>
           <button
             onClick={() => {
+              trackInitiateCheckout();
               scrollToForm();
             }}
             className="btn-primary !min-h-[48px] !px-6 text-sm"
@@ -429,62 +445,282 @@ function Landing() {
 // =====================================================================
 // Order form
 // =====================================================================
-type FormErrors = { name?: string; partnerName?: string; whatsapp?: string };
-type FormValues = { name: string; partnerName: string; whatsapp: string };
-function OrderForm() {
-  const [values, setValues] = useState<FormValues>({ name: "", partnerName: "", whatsapp: "" });
+type FormErrors = {
+  name?: string;
+  partnerName?: string;
+  whatsapp?: string;
+  receipt?: string;
+};
+
+type FormValues = {
+  name: string;
+  partnerName: string;
+  whatsapp: string;
+};
+
+function OrderForm({
+  onSuccess,
+  onToast,
+}: {
+  onSuccess: (orderId: string) => void;
+  onToast: (message: string) => void;
+}) {
+  const [values, setValues] = useState<FormValues>({
+    name: "",
+    partnerName: "",
+    whatsapp: "",
+  });
+  const [file, setFile] = useState<File | null>(null);
+  const [preview, setPreview] = useState<string | null>(null);
   const [errors, setErrors] = useState<FormErrors>({});
   const [submitting, setSubmitting] = useState(false);
   const [formError, setFormError] = useState<string | null>(null);
   const orderIdRef = useRef(generateOrderId());
   const debounceRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const draftSaveRef = useRef<Promise<unknown> | null>(null);
+  const receiptInputRef = useRef<HTMLInputElement | null>(null);
+
   useEffect(() => {
     if (!Object.values(values).some((value) => value.trim().length > 0)) return;
     if (debounceRef.current) clearTimeout(debounceRef.current);
-    debounceRef.current = setTimeout(() => { void saveOrderDraft({ data: { orderId: orderIdRef.current, ...values } }).catch(() => {}); }, 700);
-    return () => { if (debounceRef.current) clearTimeout(debounceRef.current); };
+    debounceRef.current = setTimeout(() => {
+      const savePromise = saveOrderDraft({
+        data: { orderId: orderIdRef.current, ...values },
+      }).catch(() => {});
+      draftSaveRef.current = savePromise;
+      void savePromise.finally(() => {
+        if (draftSaveRef.current === savePromise) draftSaveRef.current = null;
+      });
+    }, 700);
+    return () => {
+      if (debounceRef.current) clearTimeout(debounceRef.current);
+    };
   }, [values]);
+
+  useEffect(
+    () => () => {
+      if (preview) URL.revokeObjectURL(preview);
+    },
+    [preview],
+  );
+
   function validate() {
     const next: FormErrors = {};
     if (!values.name.trim()) next.name = "من فضلك اكتب اسمك";
-    if (!values.partnerName.trim()) next.partnerName = "من فضلك اكتب اسم الشخص اللي هتهديله";
-    if (!/^01[0125][0-9]{8}$/.test(values.whatsapp.trim())) next.whatsapp = "اكتب رقم واتساب مصري صحيح زي 01XXXXXXXXX";
-    setErrors(next); return Object.keys(next).length === 0;
+    if (!values.partnerName.trim()) next.partnerName = "اكتب اسم الشخص اللي هتهديله الهدية";
+    if (!/^01[0125][0-9]{8}$/.test(values.whatsapp.trim())) {
+      next.whatsapp = "اكتب رقم واتساب مصري صحيح زي 01XXXXXXXXX";
+    }
+    if (!file) next.receipt = "ارفع صورة إيصال التحويل لإرسال الطلب";
+    else if (!file.type.startsWith("image/")) next.receipt = "الملف لازم يكون صورة";
+    else if (file.size > 5 * 1024 * 1024) next.receipt = "حجم الصورة لازم يكون أقل من 5 ميجا";
+    setErrors(next);
+    return Object.keys(next).length === 0;
   }
-  async function handleSubmit(ev: React.FormEvent) {
-    ev.preventDefault(); setFormError(null); if (!validate()) return; setSubmitting(true);
+
+  async function handleSubmit(event: React.FormEvent) {
+    event.preventDefault();
+    setFormError(null);
+    if (!validate() || !file) return;
+    setSubmitting(true);
     try {
       if (debounceRef.current) clearTimeout(debounceRef.current);
-      const clean = { name: values.name.trim(), partnerName: values.partnerName.trim(), whatsapp: values.whatsapp.trim() };
-      await submitOrder({ data: { orderId: orderIdRef.current, ...clean } });
-      trackInitiateCheckout();
-      const message = "أهلاً، أنا " + clean.name + " وعايز أأكد طلب الهدية لـ " + clean.partnerName;
-      window.location.assign("https://wa.me/201558856357?text=" + encodeURIComponent(message));
-    } catch { setFormError("حصلت مشكلة في حفظ الطلب، جرب تاني من فضلك 🙏"); } finally { setSubmitting(false); }
+      // Let an already-running autosave finish before promoting the same order.
+      await draftSaveRef.current?.catch(() => {});
+      const receipt = await compressImage(file);
+      await submitOrder({
+        data: {
+          orderId: orderIdRef.current,
+          name: values.name.trim(),
+          partnerName: values.partnerName.trim(),
+          whatsapp: values.whatsapp.trim(),
+          receipt,
+        },
+      });
+      onSuccess(orderIdRef.current);
+    } catch (error) {
+      const message = error instanceof Error ? error.message : String(error);
+      if (message.includes("CHECKOUT_FAILED:receipt_upload")) {
+        setFormError(
+          "تعذر رفع صورة الإيصال. تأكد من إعداد مساحة التخزين الخاصة order-receipts في Supabase، ثم حاول مرة أخرى.",
+        );
+      } else if (message.includes("CHECKOUT_FAILED:order_write")) {
+        setFormError(
+          "تعذر حفظ الطلب في قاعدة البيانات. تأكد من تطبيق ملفات migrations الخاصة بـ gift_orders في Supabase.",
+        );
+      } else if (message.includes("CHECKOUT_FAILED:order_lookup")) {
+        setFormError("تعذر التحقق من الطلب في قاعدة البيانات. حاول مرة أخرى بعد لحظات.");
+      } else {
+        setFormError("لم نتمكن من إكمال الطلب. تحقق من الصورة والاتصال وحاول مرة أخرى.");
+      }
+    } finally {
+      setSubmitting(false);
+    }
   }
-  const update = (key: keyof FormValues, value: string) => {
-    setValues((current) => ({ ...current, [key]: value })); setErrors((current) => ({ ...current, [key]: undefined }));
-  };
+
+  function update(key: keyof FormValues, value: string) {
+    setValues((current) => ({ ...current, [key]: value }));
+    setErrors((current) => ({ ...current, [key]: undefined }));
+  }
+
+  function chooseReceipt(nextFile: File | null) {
+    if (receiptInputRef.current) receiptInputRef.current.value = "";
+    setFile(nextFile);
+    setPreview(nextFile ? URL.createObjectURL(nextFile) : null);
+    setErrors((current) => {
+      const next = { ...current };
+      delete next.receipt;
+      return next;
+    });
+  }
+
+  async function copyPaymentNumber() {
+    try {
+      await navigator.clipboard.writeText(CONFIG.PAYMENT_NUMBER);
+      onToast("تم نسخ رقم الدفع ✅");
+    } catch {
+      onToast("انسخ الرقم: " + CONFIG.PAYMENT_NUMBER);
+    }
+  }
+
   return (
-    <form onSubmit={handleSubmit} noValidate className="reveal surface-card mt-8 overflow-hidden">
-      <div className="bg-brand-blue px-5 py-3 text-center text-sm font-extrabold text-white">🎁 موقع هدية مخصوص | <del className="mx-1 opacity-70">599ج</del> 250ج</div>
+    <form
+      onSubmit={handleSubmit}
+      onFocusCapture={trackInitiateCheckout}
+      noValidate
+      className="reveal surface-card mt-8 overflow-hidden"
+    >
+      <div className="bg-brand-blue px-5 py-3 text-center text-sm font-extrabold text-white">
+        🎁 احجز هديتك الآن بـ {CONFIG.PRICE_EGP} جنيه فقط
+      </div>
       <div className="space-y-5 p-5 sm:p-7">
-        <div className="rounded-2xl border border-amber-300 bg-amber-50 px-4 py-3 text-center font-extrabold text-amber-900">خصم لفترة محدودة: 250ج بدلاً من 599ج</div>
-        <p className="text-center text-sm font-extrabold text-brand-deep">التسليم لحظي علطول أول لما يتم الدفع</p>
-        <Field id="name" label="اسمك" placeholder="اكتب اسمك هنا" value={values.name} error={errors.name} onChange={(v) => update("name", v)} />
-        <Field id="partnerName" label="اسم الشخص اللي هتهديله" placeholder="اسم حبيبك / حبيبتك" value={values.partnerName} error={errors.partnerName} onChange={(v) => update("partnerName", v)} />
-        <Field id="whatsapp" type="tel" label="رقم الواتساب بتاعك" placeholder="01XXXXXXXXX" helper="هنبعتلك عليه لينك موقعكم ولوحة التحكم" value={values.whatsapp} error={errors.whatsapp} onChange={(v) => update("whatsapp", v)} />
-        <div className="flex items-start gap-3 rounded-2xl border border-brand-teal/40 bg-brand-teal/5 p-4 text-sm leading-7 text-ink"><ShieldCheck aria-hidden="true" className="mt-1 shrink-0 text-emerald-600" size={23} /><p><span className="font-extrabold">ضمان استرداد الأموال 100% 🛡️</span> - إذا واجهت أي مشكلة أو لم يعجبك المنتج، نضمن لك استرجاع أموالك بالكامل بدون أي تعقيدات.</p></div>
-        {formError && <p className="rounded-xl bg-red-50 p-3 text-center text-sm font-bold text-red-600">{formError}</p>}
+        <div className="rounded-2xl border border-brand-purple/30 bg-brand-purple/5 p-4">
+          <h3 className="font-extrabold text-brand-deep">💳 الدفع اليدوي — خطوة بخطوة</h3>
+          <ol className="mt-2 list-inside list-decimal space-y-1 text-sm leading-7 text-ink/75">
+            <li>حوّل {CONFIG.PRICE_EGP} جنيه عبر فودافون كاش أو إنستا باي إلى الرقم أدناه.</li>
+            <li>اكتب رقم الهاتف الذي أرسلت منه التحويل وارفع صورة الإيصال.</li>
+            <li>نراجع الإيصال ونتواصل معك على واتساب لتأكيد الطلب وتسليم هديتك.</li>
+          </ol>
+          <div className="mt-3 flex flex-wrap items-center justify-between gap-3 rounded-xl bg-white p-3">
+            <span
+              dir="ltr"
+              className="font-mono text-lg font-extrabold tracking-wider text-brand-blue"
+            >
+              {CONFIG.PAYMENT_NUMBER}
+            </span>
+            <button
+              type="button"
+              onClick={() => void copyPaymentNumber()}
+              className="btn-teal !min-h-[40px] text-sm"
+            >
+              <Copy aria-hidden="true" className="me-1 inline" size={16} /> نسخ الرقم
+            </button>
+          </div>
+          <p className="mt-2 text-xs leading-6 text-ink/60">
+            السعر الحالي 99 جنيه بدلاً من 299 جنيه. لا تغلق الصفحة قبل إرسال الإيصال.
+          </p>
+        </div>
+
+        <div className="rounded-2xl border border-amber-300 bg-amber-50 px-4 py-3 text-center font-extrabold text-amber-900">
+          عرض خاص: <del className="mx-1">299 جنيه</del> الآن {CONFIG.PRICE_EGP} جنيه
+        </div>
+        <Field
+          id="name"
+          label="اسم العميل"
+          placeholder="اكتب اسمك هنا"
+          value={values.name}
+          error={errors.name}
+          onChange={(value) => update("name", value)}
+        />
+        <Field
+          id="partnerName"
+          label="اسم الشخص الذي ستُهدى إليه الهدية"
+          placeholder="اسم حبيبك / حبيبتك"
+          value={values.partnerName}
+          error={errors.partnerName}
+          onChange={(value) => update("partnerName", value)}
+        />
+        <Field
+          id="whatsapp"
+          type="tel"
+          label="رقم واتساب الخاص بك"
+          placeholder="01XXXXXXXXX"
+          helper="سنتواصل معك هنا بعد مراجعة الإيصال."
+          value={values.whatsapp}
+          error={errors.whatsapp}
+          onChange={(value) => update("whatsapp", value)}
+        />
+        <div>
+          <label htmlFor="receipt" className="mb-2 block text-sm font-extrabold text-ink">
+            صورة إيصال التحويل
+          </label>
+          {preview ? (
+            <div className="flex items-center gap-3 rounded-2xl border border-brand-purple/30 bg-white p-3">
+              <img
+                src={preview}
+                alt="معاينة إيصال التحويل"
+                className="h-16 w-16 rounded-xl object-cover"
+              />
+              <span className="min-w-0 flex-1 truncate text-sm font-semibold text-ink">
+                {file?.name}
+              </span>
+              <button
+                type="button"
+                onClick={() => chooseReceipt(null)}
+                className="btn-ghost !min-h-[40px] text-sm"
+                aria-label="إزالة صورة الإيصال"
+              >
+                <X aria-hidden="true" size={18} />
+              </button>
+            </div>
+          ) : (
+            <label
+              htmlFor="receipt"
+              className="flex cursor-pointer items-center justify-center gap-2 rounded-2xl border-2 border-dashed border-brand-purple/50 bg-white/70 p-5 text-center text-sm font-bold text-brand-deep hover:border-brand-blue"
+            >
+              <Upload aria-hidden="true" size={20} /> اضغط لاختيار صورة الإيصال (حتى 5 ميجا)
+            </label>
+          )}
+          <input
+            ref={receiptInputRef}
+            id="receipt"
+            name="receipt"
+            type="file"
+            accept="image/*"
+            className="sr-only"
+            onChange={(event) => chooseReceipt(event.target.files?.[0] ?? null)}
+          />
+          {errors.receipt && (
+            <p className="mt-1.5 text-sm font-bold text-red-600">{errors.receipt}</p>
+          )}
+        </div>
+
+        <div className="flex items-start gap-3 rounded-2xl border border-brand-teal/40 bg-brand-teal/5 p-4 text-sm leading-7 text-ink">
+          <ShieldCheck aria-hidden="true" className="mt-1 shrink-0 text-emerald-600" size={23} />
+          <p>
+            <span className="font-extrabold">طلبك محفوظ بأمان 🛡️</span> نستخدم البيانات والإيصال
+            لتأكيد التحويل وتجهيز هديتك فقط. ستصلك رسالة تأكيد على واتساب بعد المراجعة.
+          </p>
+        </div>
+        {formError && (
+          <p
+            role="alert"
+            className="rounded-xl bg-red-50 p-3 text-center text-sm font-bold text-red-600"
+          >
+            {formError}
+          </p>
+        )}
         <button
           type="submit"
           disabled={submitting}
-          className="flex w-full items-center justify-center gap-2 rounded-xl bg-[#25D366] px-5 py-3 font-extrabold text-white shadow-md transition-colors hover:bg-[#1fba59] disabled:cursor-not-allowed disabled:opacity-70"
+          className="flex w-full items-center justify-center gap-2 rounded-xl bg-brand-blue px-5 py-3 font-extrabold text-white shadow-md transition-colors hover:bg-brand-deep disabled:cursor-not-allowed disabled:opacity-70"
         >
-          <MessageCircle aria-hidden="true" size={21} fill="currentColor" strokeWidth={1.5} />
-          {submitting ? "جاري تجهيز واتساب..." : "تأكيد الطلب على الواتساب"}
+          <ShoppingBag aria-hidden="true" size={20} />
+          {submitting ? "جارٍ حفظ الطلب والإيصال..." : "إرسال الطلب وإيصال التحويل"}
         </button>
-        <p className="text-center text-xs text-ink/65">🔒 بياناتك في أمان وبتتستخدم بس لتجهيز هديتك.</p>
+        <p className="text-center text-xs text-ink/65">
+          🔒 بعد الحفظ سيظهر رقم طلبك وتأكيد استلام بياناتك.
+        </p>
       </div>
     </form>
   );

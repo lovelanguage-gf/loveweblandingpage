@@ -37,15 +37,35 @@ function Admin() {
   const [password, setPassword] = useState("");
   const [loginError, setLoginError] = useState("");
   useEffect(() => {
-    void supabase.auth.getUser().then(({ data }) => {
-      setAuthed(
-        data.user?.email?.toLowerCase() === "hadesarchie@gmail.com" &&
-          !!data.user.email_confirmed_at,
-      );
-      setChecking(false);
-    });
+    let active = true;
+    void supabase.auth
+      .getUser()
+      .then(({ data, error }) => {
+        if (error) throw error;
+        if (active) {
+          setAuthed(
+            data.user?.email?.toLowerCase() === "hadesarchie@gmail.com" &&
+              !!data.user.email_confirmed_at,
+          );
+        }
+      })
+      .catch(() => {
+        if (active) setAuthed(false);
+      })
+      .finally(() => {
+        if (active) setChecking(false);
+      });
+    return () => {
+      active = false;
+    };
   }, []);
-  if (checking) return <div className="min-h-screen bg-surface" />;
+  if (checking) {
+    return (
+      <div className="flex min-h-screen items-center justify-center bg-surface text-sm font-bold text-ink/65">
+        جارٍ التحقق من تسجيل الدخول...
+      </div>
+    );
+  }
   if (!authed)
     return (
       <div className="flex min-h-screen items-center justify-center bg-slate-100 px-5">
@@ -53,18 +73,23 @@ function Admin() {
           onSubmit={async (event) => {
             event.preventDefault();
             setLoginError("");
-            const { error } = await supabase.auth.signInWithPassword({
-              email: email.trim(),
-              password,
-            });
-            const { data } = await supabase.auth.getUser();
-            if (
-              !error &&
-              data.user?.email?.toLowerCase() === "hadesarchie@gmail.com" &&
-              data.user.email_confirmed_at
-            )
-              setAuthed(true);
-            else {
+            try {
+              const { error } = await supabase.auth.signInWithPassword({
+                email: email.trim(),
+                password,
+              });
+              if (error) throw error;
+              const { data, error: userError } = await supabase.auth.getUser();
+              if (userError) throw userError;
+              if (
+                data.user?.email?.toLowerCase() === "hadesarchie@gmail.com" &&
+                data.user.email_confirmed_at
+              ) {
+                setAuthed(true);
+              } else {
+                throw new Error("Account is not the verified store owner");
+              }
+            } catch {
               await supabase.auth.signOut();
               setLoginError("تعذّر الدخول. استخدم حساب المالك المفعّل وتأكد من كلمة المرور.");
             }
@@ -156,6 +181,11 @@ function Dashboard({ onLogout }: { onLogout: () => void }) {
     };
   }, [refresh]);
 
+  const submittedOrders = useMemo(
+    () => orders.filter((order) => order.status !== "incomplete"),
+    [orders],
+  );
+
   function showToast(m: string) {
     setToast(m);
     setTimeout(() => setToast(null), 1600);
@@ -163,7 +193,7 @@ function Dashboard({ onLogout }: { onLogout: () => void }) {
 
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase();
-    return orders.filter((o) => o.status !== "incomplete")
+    return submittedOrders
       .filter((o) => (statusFilter === "all" ? true : o.status === statusFilter))
       .filter((o) =>
         !q
@@ -175,27 +205,29 @@ function Dashboard({ onLogout }: { onLogout: () => void }) {
           ? +new Date(b.createdAt) - +new Date(a.createdAt)
           : +new Date(a.createdAt) - +new Date(b.createdAt),
       );
-  }, [orders, query, statusFilter, newestFirst]);
+  }, [submittedOrders, query, statusFilter, newestFirst]);
 
   const kpi = useMemo(() => {
-    const pending = orders.filter((o) => o.status === "pending");
-    const completed = orders.filter((o) => o.status === "completed");
-    const delivered = orders.filter((o) => o.status === "delivered");
+    const pending = submittedOrders.filter((o) => o.status === "pending");
+    const completed = submittedOrders.filter((o) => o.status === "completed");
+    const delivered = submittedOrders.filter((o) => o.status === "delivered");
     const revenue = [...completed, ...delivered].reduce((s, o) => s + o.amount, 0);
     const pendingAmount = pending.reduce((s, o) => s + o.amount, 0);
     const today = new Date().toDateString();
-    const todayCount = orders.filter((o) => new Date(o.createdAt).toDateString() === today).length;
+    const todayCount = submittedOrders.filter(
+      (o) => new Date(o.createdAt).toDateString() === today,
+    ).length;
     return {
-      total: orders.length,
+      total: submittedOrders.length,
       pending: pending.length,
       completed: completed.length,
       delivered: delivered.length,
       revenue,
       pendingAmount,
       todayCount,
-      avgDaily: orders.length ? (orders.length / range).toFixed(1) : "0",
+      avgDaily: submittedOrders.length ? (submittedOrders.length / range).toFixed(1) : "0",
     };
-  }, [orders, range]);
+  }, [submittedOrders, range]);
 
   const chartData = useMemo(() => {
     const days: { label: string; count: number }[] = [];
@@ -204,11 +236,11 @@ function Dashboard({ onLogout }: { onLogout: () => void }) {
       const key = d.toDateString();
       days.push({
         label: `${d.getDate()}/${d.getMonth() + 1}`,
-        count: orders.filter((o) => new Date(o.createdAt).toDateString() === key).length,
+        count: submittedOrders.filter((o) => new Date(o.createdAt).toDateString() === key).length,
       });
     }
     return days;
-  }, [orders, range]);
+  }, [submittedOrders, range]);
 
   async function changeStatus(orderId: string, status: OrderStatus) {
     try {
@@ -307,7 +339,7 @@ function Dashboard({ onLogout }: { onLogout: () => void }) {
             </div>
           </div>
 
-          {orders.length === 0 ? (
+          {submittedOrders.length === 0 ? (
             <p className="py-10 text-center text-sm font-bold text-slate-500">لسه مفيش طلبات</p>
           ) : (
             <BarChart data={chartData} />
@@ -316,14 +348,43 @@ function Dashboard({ onLogout }: { onLogout: () => void }) {
 
         <section className="rounded-2xl bg-white p-5 shadow-sm">
           <h2 className="font-extrabold text-ink">الطلبات الغير مكتملة</h2>
-          <p className="mt-1 text-sm text-slate-500">بيانات العملاء الذين بدأوا إدخال بياناتهم ولم يؤكدوا الطلب بعد.</p>
+          <p className="mt-1 text-sm text-slate-500">
+            بيانات العملاء الذين بدأوا إدخال بياناتهم ولم يؤكدوا الطلب بعد.
+          </p>
           {orders.filter((o) => o.status === "incomplete").length === 0 ? (
             <p className="py-6 text-center text-sm text-slate-500">لا توجد مسودات حالياً</p>
           ) : (
             <div className="mt-4 overflow-x-auto">
               <table className="w-full min-w-[650px] text-start text-sm">
-                <thead className="text-xs text-slate-500"><tr className="border-b"><th className="p-3 text-start">التاريخ</th><th className="p-3 text-start">اسم العميل</th><th className="p-3 text-start">اسم المستلم</th><th className="p-3 text-start">واتساب</th></tr></thead>
-                <tbody>{orders.filter((o) => o.status === "incomplete").map((o) => <tr key={o.orderId} className="border-b border-slate-100"><td className="p-3">{fmtDate(o.createdAt)}</td><td className="p-3">{o.name || "—"}</td><td className="p-3">{o.partnerName || "—"}</td><td className="p-3"><a className="font-bold text-brand-teal" href={waLink(o.whatsapp)} target="_blank" rel="noreferrer">{o.whatsapp || "واتساب"}</a></td></tr>)}</tbody>
+                <thead className="text-xs text-slate-500">
+                  <tr className="border-b">
+                    <th className="p-3 text-start">التاريخ</th>
+                    <th className="p-3 text-start">اسم العميل</th>
+                    <th className="p-3 text-start">اسم المستلم</th>
+                    <th className="p-3 text-start">واتساب</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {orders
+                    .filter((o) => o.status === "incomplete")
+                    .map((o) => (
+                      <tr key={o.orderId} className="border-b border-slate-100">
+                        <td className="p-3">{fmtDate(o.createdAt)}</td>
+                        <td className="p-3">{o.name || "—"}</td>
+                        <td className="p-3">{o.partnerName || "—"}</td>
+                        <td className="p-3">
+                          <a
+                            className="font-bold text-brand-teal"
+                            href={waLink(o.whatsapp)}
+                            target="_blank"
+                            rel="noreferrer"
+                          >
+                            {o.whatsapp || "واتساب"}
+                          </a>
+                        </td>
+                      </tr>
+                    ))}
+                </tbody>
               </table>
             </div>
           )}
@@ -362,13 +423,13 @@ function Dashboard({ onLogout }: { onLogout: () => void }) {
             </div>
           </div>
 
-          {orders.length === 0 && (
+          {submittedOrders.length === 0 && (
             <div className="py-10 text-center">
               <p className="text-sm font-bold text-slate-500">مفيش طلبات لسه 💌</p>
             </div>
           )}
 
-          {orders.length > 0 && (
+          {submittedOrders.length > 0 && (
             <>
               {/* Desktop table */}
               <div className="mt-4 hidden overflow-x-auto md:block">

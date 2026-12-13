@@ -1,6 +1,7 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
-import { BRAND } from "@/lib/config";
+import { BRAND, CONFIG } from "@/lib/config";
+import { trackPurchase } from "@/lib/tracking";
 
 export const Route = createFileRoute("/thank-you")({
   head: () => ({
@@ -8,10 +9,13 @@ export const Route = createFileRoute("/thank-you")({
       { title: "شكراً لطلبك! | ذكرياتنا ❤️" },
       {
         name: "description",
-        content: "تم استلام طلبك، وجاري مراجعة إيصال التحويل وإرسال موقعكم على الواتساب.",
+        content: "تم استلام طلبك وإيصال التحويل. سنراجعه ونتواصل معك لتأكيد الطلب وتسليم هديتك.",
       },
       { property: "og:title", content: "شكراً لطلبك! | ذكرياتنا ❤️" },
-      { property: "og:description", content: "طلبك اتسجل وهنبعتلك لينك موقعكم على الواتساب." },
+      {
+        property: "og:description",
+        content: "طلبك وإيصال التحويل وصلوا، وهنأكد الطلب على واتساب.",
+      },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary" },
       { name: "robots", content: "noindex" },
@@ -34,6 +38,11 @@ function ThankYou() {
     }
     const id = sessionStorage.getItem("lastOrderId") ?? "";
     setOrderId(id);
+    if (id && sessionStorage.getItem(`purchaseTracked:${id}`) !== "1") {
+      // Fire the conversion on the thank-you URL after the server confirmed the order.
+      trackPurchase(CONFIG.PRICE_EGP, CONFIG.CURRENCY, id);
+      sessionStorage.setItem(`purchaseTracked:${id}`, "1");
+    }
     window.scrollTo(0, 0);
   }, [navigate]);
 
@@ -72,8 +81,8 @@ function ThankYou() {
 
         <h1 className="mt-5 text-2xl font-extrabold text-ink sm:text-3xl">شكراً لطلبك! 🎉</h1>
         <p className="mt-4 leading-8 text-ink/75">
-          جاري مراجعة الإيصال في لحظات، وسيتم إرسال رابط موقعكم الخاص ولوحة التحكم عبر الواتساب
-          فوراً. لا تقلق، هديتك في أيدٍ أمينة!
+          استلمنا طلبك وصورة التحويل. هنراجع البيانات والإيصال، وبعد التأكد هنتواصل معك على واتساب
+          لتأكيد الطلب وتجهيز هديتك.
         </p>
 
         {orderId && (
@@ -84,8 +93,8 @@ function ThankYou() {
 
         <ul className="mt-7 space-y-3 text-start">
           {[
-            "🧾 بنراجع إيصال التحويل",
-            "📲 بنبعتلك لينك موقعكم + لوحة التحكم على الواتساب",
+            "🧾 بنراجع صورة إيصال الدفع",
+            "📲 بنأكد استلام طلبك على رقم الواتساب اللي سجلته",
             "❤️ تضيف صوركم وذكرياتكم وتفاجئ حبيبك",
           ].map((t) => (
             <li
