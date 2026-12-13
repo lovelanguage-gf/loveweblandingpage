@@ -2,7 +2,7 @@
 // CONFIG — edit everything here before going live
 // =============================================================
 export const CONFIG = {
-  PRICE_EGP: 250,
+  PRICE_EGP: 99,
   CURRENCY: "EGP",
   PAYMENT_NUMBER: "01020174981",
   WHATSAPP_SUPPORT: "", // optional
